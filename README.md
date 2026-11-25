@@ -43,7 +43,7 @@ Backend tests: `cd backend && .venv/bin/python -m pytest -q`   Type check: `cd a
 | File | Variable | Purpose |
 |---|---|---|
 | `backend/.env` | `JWT_SECRET` | Signs access tokens. If unset, a random one is generated and saved to `backend/.dev_jwt_secret`. Set a long random value for any deployment. |
-| `backend/.env` | `DATABASE_URL` | Default `sqlite:///./green.db` |
+| `backend/.env` | `DATABASE_URL` | Default `sqlite:///./green.db`. Use your Supabase Postgres string to switch (see below) |
 | `backend/.env` | `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID` | Audiences the server accepts for Google ID tokens. Blank = Google sign-in disabled (the endpoint returns 503). |
 | `app/.env` | `EXPO_PUBLIC_API_URL` | Optional backend URL override |
 | `app/.env` | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `…ANDROID…`, `…IOS…` | Client IDs for the Google button. A platform without its ID simply hides the button. |
@@ -57,6 +57,36 @@ Copy `backend/.env.example` and `app/.env.example`. `EXPO_PUBLIC_*` values are b
    build (`npx expo run:android` / `npx expo run:ios`) or test the Google button on Expo web (`npx expo start --web`,
    with the Web client ID and `http://localhost:8081` added as an authorised origin and redirect URI).
    Email/password sign-in works everywhere, including Expo Go.
+
+## Using Supabase (Postgres) as the database
+The backend runs on SQLite by default. To use Supabase instead, only `backend/.env` changes; the mobile app never talks to Supabase.
+
+1. Create a project at supabase.com. Remember the **database password** you set.
+2. Dashboard -> **Connect** -> copy the **Session pooler** connection string (works over IPv4; the direct
+   `db.<ref>.supabase.co` host is IPv6-only unless you buy the IPv4 add-on). The transaction pooler (port 6543) also works.
+3. Put it in `backend/.env`, with your password in place of `[YOUR-PASSWORD]`. URL-encode special characters
+   (`@` -> `%40`, `#` -> `%23`, `/` -> `%2F`, `:` -> `%3A`):
+   ```
+   DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
+   ```
+4. Install the driver and check the connection (this also creates the tables):
+   ```bash
+   cd backend && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m app.check_db
+   ```
+   Every table should show `row level security: ON`.
+5. Start the API as usual. On first start the empty database is seeded with the demo data and demo user.
+
+Things worth knowing:
+- **Row Level Security.** Supabase exposes every `public` table over its REST API. The backend turns RLS on (no policies) for
+  all its tables, so the anon key can't read things like password hashes. The backend connects as the database owner, which
+  bypasses RLS, so it is unaffected.
+- **Keep Supabase's anon and service_role keys out of the app.** Auth is this backend's own JWT, and all data goes through the API.
+  Never put the database password or the `service_role` key in `app/.env` (anything `EXPO_PUBLIC_*` ships inside the app).
+- Tables are created with `create_all` on startup, which only creates missing tables. If you later change a model, add a migration
+  tool (Alembic) or reset the tables.
+- Uploaded photos still go to `backend/uploads` on the server's disk. For a hosted deployment, move them to Supabase Storage.
+- Not run against a live Supabase project yet: the Postgres schema and queries were compile-checked, and the SQLite behaviour is covered
+  by tests. `python -m app.check_db` is the first thing to run.
 
 ## How the pricing works
 `data/fit_model.py` fits, per category, `log(sold / original) = intercept + b·age + condition effect` (plus an

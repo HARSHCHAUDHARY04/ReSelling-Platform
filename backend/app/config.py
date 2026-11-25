@@ -8,7 +8,17 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'green.db'}")
+def normalize_database_url(url: str) -> str:
+    """Accept the URL exactly as Supabase shows it (postgresql:// or postgres://) and select the psycopg 3 driver."""
+    url = url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
+DATABASE_URL = normalize_database_url(os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'green.db'}")
 DATA_DIR = Path(os.getenv("DATA_DIR", BASE_DIR.parent / "data"))
 UPLOAD_DIR = BASE_DIR / "uploads"
 

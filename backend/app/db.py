@@ -37,6 +37,8 @@ def is_postgres(eng: Engine = engine) -> bool:
 
 
 def init_db(eng: Engine = engine) -> None:
+    from . import models  # noqa: F401  (registers the tables on SQLModel.metadata)
+
     SQLModel.metadata.create_all(eng)
     if is_postgres(eng):
         # Supabase exposes every table in the public schema through its REST API. Turn Row Level Security on with

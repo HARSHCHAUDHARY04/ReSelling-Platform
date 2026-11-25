@@ -33,8 +33,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         if (await loadTokens()) {
-          const me = await api.me();
-          if (alive) setUser(me);
+          // The server may be restarting or the phone may still be joining Wi-Fi: retry briefly before giving up.
+          for (let attempt = 0; ; attempt++) {
+            try {
+              const me = await api.me();
+              if (alive) setUser(me);
+              break;
+            } catch (e: any) {
+              if (e?.response || attempt >= 4 || !alive) throw e;
+              await new Promise((r) => setTimeout(r, 1500));
+            }
+          }
         }
       } catch (e: any) {
         // Only drop the session when the server rejected it; keep it if we're just offline.

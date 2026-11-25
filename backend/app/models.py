@@ -40,7 +40,8 @@ class Listing(SQLModel, table=True):
     suggested_low: int
     suggested_high: int
     description: str = ""
-    image_url: Optional[str] = None
+    image_url: Optional[str] = None  # cover photo (first of `images`)
+    images: str = "[]"  # JSON list of photo URLs, cover first
     status: str = Field(default="active", index=True)  # active | sold | swapped
     created_at: datetime = Field(default_factory=now)
 
@@ -65,4 +66,27 @@ class Swap(SQLModel, table=True):
     # >0: proposer pays owner this much, <0: owner pays proposer. Based on fair values.
     cash_topup: int = 0
     status: str = "pending"  # pending | accepted | declined
+    created_at: datetime = Field(default_factory=now)
+
+
+class Conversation(SQLModel, table=True):
+    """One buyer talking to one seller about one listing."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    listing_id: int = Field(index=True, foreign_key="listing.id")
+    buyer_id: int = Field(index=True, foreign_key="user.id")
+    seller_id: int = Field(index=True, foreign_key="user.id")
+    buyer_unread: int = 0
+    seller_unread: int = 0
+    last_message: Optional[str] = None
+    updated_at: datetime = Field(default_factory=now, index=True)
+    created_at: datetime = Field(default_factory=now)
+
+
+class Message(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    conversation_id: int = Field(index=True, foreign_key="conversation.id")
+    sender_id: int = Field(foreign_key="user.id")
+    body: str = ""
+    offer_price: Optional[int] = None      # set when this message is a price offer
+    offer_status: Optional[str] = None     # pending | accepted | declined
     created_at: datetime = Field(default_factory=now)

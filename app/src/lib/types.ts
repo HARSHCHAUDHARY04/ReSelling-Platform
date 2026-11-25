@@ -25,14 +25,14 @@ export interface Seller { id: number; name: string; trust: Trust }
 export interface Listing {
   id: number; title: string; category: string; condition: Condition; age_years: number;
   original_price: number; price: number; suggested_price: number; suggested_low: number; suggested_high: number;
-  fair_label: FairLabel; description: string; image_url: string | null; status: "active" | "sold" | "swapped";
+  fair_label: FairLabel; description: string; image_url: string | null; image_urls: string[]; status: "active" | "sold" | "swapped";
   created_at: string; seller: Seller;
 }
 export interface ListingDetail extends Listing { pricing: PriceSuggestion }
 export interface ListingPage { items: Listing[]; total: number; page: number; page_size: number }
 export interface ListingInput {
   title: string; category: string; condition: Condition; age_years: number; original_price: number;
-  price?: number; description?: string; image_url?: string | null;
+  price?: number; description?: string; image_url?: string | null; image_urls?: string[];
 }
 export type ListingUpdate = Partial<Omit<ListingInput, "category">>;
 
@@ -66,3 +66,22 @@ export interface Insights {
   categories: { category: string; label: string; n: number; yearly_loss_pct: number; retention_2y: number }[];
   season: { month: number; factor: number }[];
 }
+
+export interface AiStatus { enabled: boolean; model: string | null }
+export interface Identified {
+  is_product: boolean; title: string; brand: string; model: string; category: string | null; condition: Condition | null;
+  original_price_inr: number | null; description: string; highlights: string[]; confidence: "high" | "medium" | "low";
+}
+export interface ChatMessage { role: "user" | "assistant"; content: string }
+export interface ChatReply { reply: string; listing_ids: number[] }
+
+export interface ChatListing { id: number; title: string; price: number; suggested_price: number; category: string; image_url: string | null; status: string }
+export interface Conversation {
+  id: number; listing: ChatListing; other: { id: number; name: string }; i_am_seller: boolean; unread: number;
+  last_message: string | null; updated_at: string;
+}
+export interface ThreadMessage {
+  id: number; sender_id: number; mine: boolean; body: string; offer_price: number | null;
+  offer_status: "pending" | "accepted" | "declined" | null; offer_label: FairLabel | null; created_at: string;
+}
+export interface Thread { conversation: Conversation; messages: ThreadMessage[] }

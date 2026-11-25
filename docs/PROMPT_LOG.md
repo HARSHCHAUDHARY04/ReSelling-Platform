@@ -47,5 +47,11 @@ mistakes from the build, in order. Add your own team's prompts above them.
 - Expo's `expo install` needs a network host the sandbox blocks, so package versions came from `expo/bundledNativeModules.json`.
 
 ## 6. Still to verify by hand
-Physical phone via Expo Go, Google sign-in with real client IDs, camera roll upload on a device, and a swap accepted end to end in the UI
-(the swap API flow is covered by tests).
+Physical phone via Expo Go, Google sign-in with real client IDs, camera roll upload on a device.
+(Swap propose and accept, wanted, edit, mark sold, delete, filters, sign out and register were all run end to end in the web UI.)
+
+## 7. Demo polish pass
+- **Wrong: cache cleared on sign-in.** Every POST cleared the read cache, including login and the live price suggestion, so the first
+  screen after signing in paid ~1.3 s of database round trips. **Fix:** only data-changing POSTs clear it, and the home feed is re-warmed
+  in the background after a write.
+- **Wrong: browser confirm dialogs.** Delete and sign out used `window.confirm` on web. Replaced with one in-app dialog for all platforms.

@@ -10,7 +10,7 @@ import { Button, CardGridSkeleton, Chip, EmptyState, ErrorState, Field, ListingC
 import { api, errorMessage } from "@/lib/api";
 import { CONDITION_LABEL, emojiFor, parseNumber } from "@/lib/format";
 import { useDebounced } from "@/lib/hooks";
-import { useMeta } from "@/lib/queries";
+import { useMeta, useUnread } from "@/lib/queries";
 import type { Condition, ListingFilters } from "@/lib/types";
 
 const SORTS: { id: NonNullable<ListingFilters["sort"]>; label: string }[] = [
@@ -47,6 +47,7 @@ export default function Browse() {
   const total = query.data?.pages[0]?.total ?? 0;
   const activeFilters = (condition.length ? 1 : 0) + (minPrice ? 1 : 0) + (maxPrice ? 1 : 0) + (sort !== "newest" ? 1 : 0);
 
+  const unread = useUnread().data?.unread ?? 0;
   const header = (
     <View className="pb-2">
       <View className="flex-row items-center justify-between pt-2">
@@ -54,13 +55,45 @@ export default function Browse() {
           <Text className="text-[14px] text-ink/60 dark:text-white/60">Hi {user?.name.split(" ")[0]} 👋</Text>
           <Text className="text-[28px] font-extrabold text-ink dark:text-white">Campus market</Text>
         </View>
-        <Pressable onPress={() => router.push("/insights")} accessibilityLabel="Price insights"
-          className="h-11 w-11 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-900/50">
-          <Ionicons name="stats-chart" size={20} color="#22a355" />
-        </Pressable>
+        <View className="flex-row gap-2">
+          <Pressable onPress={() => router.push("/assistant")} accessibilityRole="button" accessibilityLabel="Ask GREEN Assistant"
+            className="h-11 flex-row items-center gap-1.5 rounded-full bg-violet-100 px-3.5 dark:bg-violet-950">
+            <Ionicons name="sparkles" size={16} color="#7c3aed" />
+            <Text className="text-[13px] font-extrabold text-violet-700 dark:text-violet-300">Ask AI</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/messages")} accessibilityRole="button"
+            accessibilityLabel={unread ? `Messages, ${unread} unread` : "Messages"}
+            className="h-11 w-11 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-900/50">
+            <Ionicons name="chatbubbles" size={20} color="#22a355" />
+            {unread > 0 && (
+              <View className="absolute -right-1 -top-1 h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1">
+                <Text className="text-[11px] font-extrabold text-white">{unread > 9 ? "9+" : unread}</Text>
+              </View>
+            )}
+          </Pressable>
+        </View>
       </View>
 
-      <View className="mt-3 flex-row items-center gap-2">
+      <View className="mt-4 overflow-hidden rounded-3xl bg-brand-600 p-4 dark:bg-brand-700">
+        <Text style={{ position: "absolute", right: -8, top: -14, fontSize: 96, opacity: 0.18 }}>♻️</Text>
+        <Text className="text-[12px] font-bold uppercase tracking-widest text-white/70">Second Life</Text>
+        <Text className="mt-1 text-[20px] font-extrabold leading-6 text-white">Pre-loved campus gear,{"\n"}fairly priced.</Text>
+        <Text className="mt-1 text-[13px] text-white/80">Every price is explained by real past sales.</Text>
+        <View className="mt-3 flex-row gap-2">
+          <Pressable onPress={() => router.push("/sell")} accessibilityRole="button"
+            className="flex-row items-center gap-1.5 rounded-full bg-white px-4 py-2 active:opacity-80">
+            <Ionicons name="flash" size={14} color="#158343" />
+            <Text className="text-[13px] font-bold text-brand-700">Sell in 60 seconds</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/insights")} accessibilityRole="button"
+            className="flex-row items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 active:opacity-80">
+            <Ionicons name="stats-chart" size={14} color="white" />
+            <Text className="text-[13px] font-bold text-white">Price trends</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View className="mt-4 flex-row items-center gap-2">
         <View className="flex-1 flex-row items-center gap-2 rounded-2xl border border-brand-100 bg-white px-3 dark:border-night-line dark:bg-night-card">
           <Ionicons name="search" size={18} color="#22a355" />
           <TextInput value={search} onChangeText={setSearch} placeholder="Search calculators, cycles, books…"

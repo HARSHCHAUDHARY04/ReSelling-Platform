@@ -1,4 +1,4 @@
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine, make_url
 from sqlmodel import Session, SQLModel, create_engine
 
@@ -40,6 +40,7 @@ def init_db(eng: Engine = engine) -> None:
     from . import models  # noqa: F401  (registers the tables on SQLModel.metadata)
 
     SQLModel.metadata.create_all(eng)
+    _add_missing_columns(eng)
     if is_postgres(eng):
         # Supabase exposes every table in the public schema through its REST API. Turn Row Level Security on with
         # no policies so that API (anon/authenticated keys) can't read e.g. password hashes. This backend connects as
@@ -47,6 +48,20 @@ def init_db(eng: Engine = engine) -> None:
         with eng.begin() as conn:
             for table in SQLModel.metadata.sorted_tables:
                 conn.execute(text(f'ALTER TABLE "{table.name}" ENABLE ROW LEVEL SECURITY'))
+
+
+# create_all never alters existing tables, so columns added after the first deploy are added here (idempotent).
+NEW_COLUMNS = {"listing": {"images": "TEXT NOT NULL DEFAULT '[]'"}}
+
+
+def _add_missing_columns(eng: Engine) -> None:
+    insp = inspect(eng)
+    with eng.begin() as conn:
+        for table, cols in NEW_COLUMNS.items():
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in have:
+                    conn.execute(text(f'ALTER TABLE "{table}" ADD COLUMN {name} {ddl}'))
 
 
 def get_session():

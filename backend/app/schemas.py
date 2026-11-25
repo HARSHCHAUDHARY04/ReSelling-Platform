@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 Condition = Literal["new", "like_new", "good", "fair", "poor"]
 
@@ -82,6 +82,11 @@ class SellerOut(BaseModel):
 
 
 # ---------- listings ----------
+MAX_PHOTOS = 6
+ImageList = Annotated[list[Annotated[str, StringConstraints(pattern=r"^/uploads/[a-f0-9]{24}\.(jpg|png|webp)$")]],
+                      Field(max_length=MAX_PHOTOS)]
+
+
 class ListingIn(BaseModel):
     title: str = Field(min_length=2, max_length=120)
     category: str = Field(min_length=1, max_length=60)
@@ -91,6 +96,7 @@ class ListingIn(BaseModel):
     price: Optional[int] = Field(default=None, gt=0, le=1_000_000)  # defaults to suggested price
     description: str = Field(default="", max_length=1000)
     image_url: Optional[str] = Field(default=None, max_length=500)
+    image_urls: Optional[ImageList] = None  # up to 6 photos, cover first; wins over image_url
 
 
 class ListingUpdate(BaseModel):
@@ -101,6 +107,7 @@ class ListingUpdate(BaseModel):
     original_price: Optional[int] = Field(default=None, gt=0, le=1_000_000)
     description: Optional[str] = Field(default=None, max_length=1000)
     image_url: Optional[str] = Field(default=None, max_length=500)
+    image_urls: Optional[ImageList] = None
 
 
 class ListingOut(BaseModel):
@@ -117,6 +124,7 @@ class ListingOut(BaseModel):
     fair_label: Literal["steal", "fair", "pricey"]
     description: str
     image_url: Optional[str]
+    image_urls: list[str] = []
     status: str
     created_at: datetime
     seller: SellerOut

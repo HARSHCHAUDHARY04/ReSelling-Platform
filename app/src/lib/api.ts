@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 import { API_URL } from "./config";
 import * as storage from "./storage";
 import type {
-  Insights, Listing, ListingDetail, ListingFilters, ListingInput, ListingPage, ListingUpdate, Meta, PriceRequest,
+  AiStatus, ChatMessage, ChatReply, Conversation, Identified, Thread, Insights, Listing, ListingDetail, ListingFilters, ListingInput, ListingPage, ListingUpdate, Meta, PriceRequest,
   PriceSuggestion, Stats, Swap, SwapQuote, TokenResponse, Trust, User, Wanted, WantedInput,
 } from "./types";
 
@@ -65,9 +65,13 @@ http.interceptors.response.use(
         const token = await refreshing;
         original.headers.Authorization = `Bearer ${token}`;
         return http(original);
-      } catch {
-        await clearTokens();
-        onSessionLost?.();
+      } catch (e) {
+        // Sign out only when the server says the refresh token is no good; a network blip keeps the session.
+        const status = (e as AxiosError)?.response?.status;
+        if (status === 401 || status === 403) {
+          await clearTokens();
+          onSessionLost?.();
+        }
       }
     }
     return Promise.reject(error);
@@ -131,6 +135,19 @@ export const api = {
     post<Swap>("/swaps", { offered_listing_id: offered, requested_listing_id: requested }),
   acceptSwap: (id: number) => post<Swap>(`/swaps/${id}/accept`),
   declineSwap: (id: number) => post<Swap>(`/swaps/${id}/decline`),
+
+  // AI (Gemini, called through our backend; the key never ships in the app)
+  aiStatus: () => get<AiStatus>("/ai/status"),
+  identify: (image_urls: string[]) => (http.post<Identified>("/ai/identify", { image_urls }, { timeout: 60000 })).then((r) => r.data),
+  chat: (messages: ChatMessage[]) => (http.post<ChatReply>("/ai/chat", { messages }, { timeout: 60000 })).then((r) => r.data),
+
+  // buyer <-> seller messages
+  startChat: (listing_id: number) => post<Conversation>("/chats", { listing_id }),
+  inbox: () => get<Conversation[]>("/chats"),
+  unread: () => get<{ unread: number }>("/chats/unread"),
+  thread: (id: number) => get<Thread>(`/chats/${id}`),
+  sendMessage: (id: number, body: string, offer_price?: number) => post<Thread>(`/chats/${id}/messages`, { body, offer_price }),
+  decideOffer: (id: number, messageId: number, accept: boolean) => post<Thread>(`/chats/${id}/offers/${messageId}`, { accept }),
 
   // uploads
   async uploadImage(uri: string, mime = "image/jpeg"): Promise<string> {

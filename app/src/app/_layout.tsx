@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
+import { ConfirmProvider } from "@/components/Confirm";
 import { ToastProvider } from "@/components/Toast";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -56,6 +57,9 @@ function RootNav() {
         <Stack.Screen name="edit-listing/[id]" />
         <Stack.Screen name="my-listings" />
         <Stack.Screen name="insights" />
+        <Stack.Screen name="assistant" />
+        <Stack.Screen name="messages" />
+        <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="swap/propose" options={{ presentation: "modal" }} />
         <Stack.Screen name="wanted/new" options={{ presentation: "modal" }} />
         <Stack.Screen name="wanted/[id]" />
@@ -71,10 +75,12 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
-            <AuthProvider>
-              <StatusBar style="auto" />
-              <RootNav />
-            </AuthProvider>
+            <ConfirmProvider>
+              <AuthProvider>
+                <StatusBar style="auto" />
+                <RootNav />
+              </AuthProvider>
+            </ConfirmProvider>
           </ToastProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

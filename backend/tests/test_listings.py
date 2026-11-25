@@ -92,3 +92,21 @@ def test_trust_badge_and_insights(client):
     assert trust["badge"] == "bronze"
     ins = client.get("/insights").json()
     assert ins["headline"] and ins["curves"]["calculators"][0]["retention"] > ins["curves"]["calculators"][-1]["retention"]
+
+
+def test_read_cache_is_cleared_by_writes(client):
+    h = auth_header(register(client))
+    assert client.get("/listings").json()["total"] == 0
+    assert client.get("/listings").headers["x-cache"] == "HIT"
+    client.post("/listings", json=CALC, headers=h)
+    r = client.get("/listings")
+    assert r.json()["total"] == 1 and r.headers["x-cache"] == "MISS"
+    assert "x-cache" not in client.get("/listings/mine", headers=h).headers  # user-specific: never cached
+
+
+def test_sign_in_and_price_suggestions_keep_the_read_cache(client):
+    client.get("/insights")
+    assert client.get("/insights").headers["x-cache"] == "HIT"
+    register(client, email="cache@example.com")
+    client.post("/price/suggest", json={k: CALC[k] for k in ("category", "condition", "age_years", "original_price")})
+    assert client.get("/insights").headers["x-cache"] == "HIT"

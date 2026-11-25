@@ -4,6 +4,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
 from app import auth as A
+from app.cache import ReadCacheMiddleware
 from app.db import get_session
 from app.main import app
 
@@ -19,6 +20,7 @@ def client():
 
     app.dependency_overrides[get_session] = override
     A.login_limiter.reset()
+    ReadCacheMiddleware.clear()
     yield TestClient(app)  # no context manager: skip the seeding lifespan
     app.dependency_overrides.clear()
 

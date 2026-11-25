@@ -28,7 +28,7 @@
       "expo-router",
       "expo-secure-store",
       "expo-web-browser",
-      ["expo-image-picker", { "photosPermission": "Allow GREEN to pick photos of the items you want to sell." }],
+      ["expo-image-picker", { "photosPermission": "Allow GREEN to pick photos of the items you want to sell.", "cameraPermission": "Allow GREEN to take photos of the items you want to sell." }],
       ["expo-splash-screen", { "backgroundColor": "#16A34A", "image": "./assets/images/splash-icon.png", "imageWidth": 120 }]
     ],
     "experiments": { "typedRoutes": false }

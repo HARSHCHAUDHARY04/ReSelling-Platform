@@ -11,7 +11,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { assetUrl } from "@/lib/config";
-import { CONDITION_LABEL, FAIR, ageLabel, emojiFor, inr } from "@/lib/format";
+import { CONDITION_LABEL, FAIR, ageLabel, emojiFor, emojiForItem, inr, tintFor } from "@/lib/format";
 import type { Badge, FairLabel, Listing, Trust } from "@/lib/types";
 
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -73,10 +73,10 @@ export const SectionTitle = ({ children }: { children: React.ReactNode }) => (
 
 // ---------- controls ----------
 export function Button({
-  title, onPress, variant = "primary", loading, disabled, icon, small,
+  title, onPress, variant = "primary", loading, disabled, icon, small, label,
 }: {
   title: string; onPress?: () => void; variant?: "primary" | "secondary" | "ghost" | "danger"; loading?: boolean;
-  disabled?: boolean; icon?: IconName; small?: boolean;
+  disabled?: boolean; icon?: IconName; small?: boolean; label?: string;
 }) {
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -95,7 +95,7 @@ export function Button({
   return (
     <Animated.View style={style}>
       <Pressable
-        accessibilityRole="button" accessibilityState={{ disabled: !!off }} disabled={off} onPress={onPress}
+        accessibilityRole="button" accessibilityLabel={label ?? (title || undefined)} accessibilityState={{ disabled: !!off }} disabled={off} onPress={onPress}
         onPressIn={() => { scale.value = withSpring(0.96, { damping: 15 }); }}
         onPressOut={() => { scale.value = withSpring(1, { damping: 12 }); }}
         className={`flex-row items-center justify-center gap-2 rounded-2xl ${small ? "px-4 py-2.5" : "px-5 py-4"} ${look} ${off ? "opacity-50" : ""}`}
@@ -173,7 +173,8 @@ export function FairMeter({ price, suggested, low, high }: { price: number; sugg
   return (
     <View>
       <View className="h-3 flex-row overflow-hidden rounded-full">
-        <View className="flex-1 bg-emerald-400" /><View className="flex-1 bg-brand-300" /><View className="flex-1 bg-amber-300" />
+        {/* zone widths match the server labels: steal <= 0.9x, fair <= 1.12x, on a 0.6x..1.4x scale */}
+        <View style={{ flex: 37.5 }} className="bg-emerald-400" /><View style={{ flex: 27.5 }} className="bg-brand-300" /><View style={{ flex: 35 }} className="bg-amber-300" />
       </View>
       <Animated.View style={[{ position: "absolute", top: -3, width: 18, marginLeft: -9 }, style]}>
         <View className="h-[18px] w-[18px] rounded-full border-[3px] border-white bg-ink dark:border-night dark:bg-white" />
@@ -192,13 +193,18 @@ export function FairMeter({ price, suggested, low, high }: { price: number; sugg
 // ---------- listing visuals ----------
 export function ListingImage({ listing, height = 150, radius = 20 }: { listing: Pick<Listing, "image_url" | "category" | "title">; height?: number; radius?: number }) {
   const uri = assetUrl(listing.image_url);
+  const dark = useIsDark();
   if (uri) {
     return <Image source={{ uri }} style={{ width: "100%", height, borderRadius: radius }} contentFit="cover" transition={200}
       accessibilityLabel={listing.title} />;
   }
   return (
-    <View style={{ height, borderRadius: radius }} className="items-center justify-center bg-brand-100 dark:bg-brand-900/50">
-      <Text style={{ fontSize: height * 0.4 }}>{emojiFor(listing.category)}</Text>
+    <View style={{ height, borderRadius: radius, backgroundColor: tintFor(listing.category, dark), overflow: "hidden" }}
+      className="items-center justify-center">
+      <Text style={{ position: "absolute", right: -height * 0.08, bottom: -height * 0.12, fontSize: height * 0.7, opacity: 0.12 }}>
+        {emojiForItem(listing.title, listing.category)}
+      </Text>
+      <Text style={{ fontSize: height * 0.4 }}>{emojiForItem(listing.title, listing.category)}</Text>
     </View>
   );
 }
@@ -252,7 +258,8 @@ export function Skeleton({ className = "" }: { className?: string }) {
   const o = useSharedValue(0.5);
   useEffect(() => { o.value = withRepeat(withSequence(withTiming(1, { duration: 700 }), withTiming(0.5, { duration: 700 })), -1); }, [o]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={style} className={`rounded-2xl bg-brand-100 dark:bg-night-line ${className}`} />;
+  // Reanimated's Animated.View ignores className on web, so the pulse is applied to a wrapper and the sizing lives inside.
+  return <Animated.View style={style}><View className={`rounded-2xl bg-brand-100 dark:bg-night-line ${className}`} /></Animated.View>;
 }
 
 export function CardGridSkeleton({ count = 4 }: { count?: number }) {

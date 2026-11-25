@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useAuth } from "@/auth/AuthContext";
+import { useConfirm } from "@/components/Confirm";
 import { Button, Card, ErrorState, Header, RowSkeleton, Screen, SectionTitle, TrustBadge } from "@/components/ui";
 import { errorMessage } from "@/lib/api";
 import { useStats } from "@/lib/queries";
@@ -33,9 +34,9 @@ export default function Profile() {
   const [busy, setBusy] = useState(false);
 
   async function doLogout() { setBusy(true); await logout(); }
-  function askLogout() {
-    if (Platform.OS === "web") { if (globalThis.confirm?.("Sign out?")) doLogout(); return; }
-    Alert.alert("Sign out?", "You'll need to sign in again.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: doLogout }]);
+  const confirm = useConfirm();
+  async function askLogout() {
+    if (await confirm({ title: "Sign out?", message: "You'll need to sign in again.", yes: "Sign out", emoji: "👋" })) doLogout();
   }
 
   const s = q.data;
@@ -87,8 +88,10 @@ export default function Profile() {
       )}
 
       <View className="mt-5">
+        <Row icon="chatbubbles-outline" label="Messages" onPress={() => router.push("/messages")} />
         <Row icon="cube-outline" label="My listings" onPress={() => router.push("/my-listings")} />
         <Row icon="stats-chart-outline" label="Price insights" onPress={() => router.push("/insights")} />
+        <Row icon="sparkles-outline" label="Ask GREEN Assistant (AI)" onPress={() => router.push("/assistant")} />
       </View>
       <View className="mt-6"><Button title="Sign out" variant="danger" icon="log-out" onPress={askLogout} loading={busy} /></View>
     </Screen>

@@ -7,9 +7,9 @@ from sqlmodel import Session, select
 from .. import pricing
 from ..auth import get_current_user
 from ..db import get_session
-from ..models import Listing, Swap, User
+from ..models import Conversation, Listing, Message, Swap, User
 from ..schemas import ListingDetail, ListingIn, ListingOut, ListingPage, ListingUpdate, PriceOut
-from ..services import listing_out
+from ..services import listing_out, listings_out, set_photos
 
 router = APIRouter(prefix="/listings", tags=["listings"])
 
@@ -58,15 +58,13 @@ def search_listings(
         "best_deal": (Listing.price * 1.0 / Listing.suggested_price).asc(),
     }[sort]
     rows = session.exec(select(Listing).where(*conds).order_by(order).offset((page - 1) * page_size).limit(page_size)).all()
-    cache: dict = {}
-    return ListingPage(items=[listing_out(session, l, cache) for l in rows], total=int(total), page=page, page_size=page_size)
+    return ListingPage(items=listings_out(session, rows), total=int(total), page=page, page_size=page_size)
 
 
 @router.get("/mine", response_model=list[ListingOut])
 def my_listings(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
     rows = session.exec(select(Listing).where(Listing.seller_id == user.id).order_by(Listing.id.desc())).all()
-    cache: dict = {}
-    return [listing_out(session, l, cache) for l in rows]
+    return listings_out(session, rows)
 
 
 @router.post("", response_model=ListingOut, status_code=201)
@@ -76,8 +74,9 @@ def create_listing(body: ListingIn, user: User = Depends(get_current_user), sess
         seller_id=user.id, title=body.title.strip(), category=body.category, condition=body.condition,
         age_years=body.age_years, original_price=body.original_price,
         price=body.price or s["suggested_price"], suggested_price=s["suggested_price"],
-        suggested_low=s["low"], suggested_high=s["high"], description=body.description, image_url=body.image_url,
+        suggested_low=s["low"], suggested_high=s["high"], description=body.description,
     )
+    set_photos(l, body.image_urls if body.image_urls is not None else ([body.image_url] if body.image_url else []))
     session.add(l)
     session.commit()
     session.refresh(l)
@@ -109,9 +108,17 @@ def update_listing(listing_id: int, body: ListingUpdate, user: User = Depends(ge
     l = _owned(session, listing_id, user)
     if l.status != "active":
         raise HTTPException(409, "Only active listings can be edited")
-    for k, v in body.model_dump(exclude_unset=True).items():
-        if v is not None or k == "image_url":
+    changes = body.model_dump(exclude_unset=True)
+    photos = changes.pop("image_urls", None)
+    if "image_url" in changes and photos is None:
+        url = changes.pop("image_url")
+        photos = [url] if url else []
+    changes.pop("image_url", None)
+    for k, v in changes.items():
+        if v is not None:
             setattr(l, k, v.strip() if isinstance(v, str) and k == "title" else v)
+    if photos is not None:
+        set_photos(l, photos)
     if {"condition", "age_years", "original_price"} & body.model_fields_set:
         s = _suggest_for(l)
         l.suggested_price, l.suggested_low, l.suggested_high = s["suggested_price"], s["low"], s["high"]
@@ -126,6 +133,11 @@ def delete_listing(listing_id: int, user: User = Depends(get_current_user), sess
     l = _owned(session, listing_id, user)
     for sw in session.exec(select(Swap).where(or_(Swap.offered_listing_id == l.id, Swap.requested_listing_id == l.id))).all():
         session.delete(sw)
+    for c in session.exec(select(Conversation).where(Conversation.listing_id == l.id)).all():
+        for m in session.exec(select(Message).where(Message.conversation_id == c.id)).all():
+            session.delete(m)
+        session.delete(c)
+    session.flush()
     session.delete(l)
     session.commit()
 

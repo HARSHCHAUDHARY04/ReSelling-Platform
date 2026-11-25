@@ -85,8 +85,18 @@ Things worth knowing:
 - Tables are created with `create_all` on startup, which only creates missing tables. If you later change a model, add a migration
   tool (Alembic) or reset the tables.
 - Uploaded photos still go to `backend/uploads` on the server's disk. For a hosted deployment, move them to Supabase Storage.
-- Not run against a live Supabase project yet: the Postgres schema and queries were compile-checked, and the SQLite behaviour is covered
-  by tests. `python -m app.check_db` is the first thing to run.
+- Verified against a live Supabase project (Tokyo session pooler). `python -m app.check_db` is the first thing to run on a new one.
+
+## AI features (Gemini) and messaging
+- **Photos:** take photos with the camera or pick several from the gallery (up to 6). Tap a photo to make it the cover; buyers swipe through them.
+- **Snap to list:** after the first photo, Gemini identifies the item (name, brand, model, category, condition, typical new price in India,
+  highlights) and fills the empty fields. Add the age and the fair price appears.
+- **GREEN Assistant:** "Ask AI" on Browse. It knows the items for sale right now and links to them, explains prices, swaps and badges.
+- **Messages:** "Contact seller" opens a chat about that item. Buyers can send a price offer (labelled steal / fair / pricey against the fair
+  price); the seller accepts or declines. Inbox with unread badge on Browse; chats refresh every few seconds.
+
+Set `GEMINI_API_KEY` in `backend/.env` (never in `app/.env`). If the main model is busy the server falls back to `gemini-3.6-flash`, then
+`gemini-flash-lite-latest`. Without a key the AI parts show "switched off" and everything else works.
 
 ## How the pricing works
 `data/fit_model.py` fits, per category, `log(sold / original) = intercept + b·age + condition effect` (plus an
@@ -103,11 +113,10 @@ Unknown categories, or ones with fewer than 8 sales, fall back to the all-catego
 - [ ] Post listing -> the detail screen opens with the "Why this price?" section
 - [ ] Browse -> search "calculator" finds it
 
-Verified in this repo: backend tests (26 pass), TypeScript check, web and iOS bundles build, and the flow above run end
+Verified in this repo: backend tests (48 pass), TypeScript check, web and iOS bundles build, and the flow above run end
 to end in the browser preview (Expo web). Not verified: a physical phone via Expo Go, Google sign-in with real client IDs, and photo upload from a phone gallery.
 
 ## Notes
 - Node: Expo SDK 58 lists Node 22.13+/24.3+/26 as supported; Node 25 installs with a warning.
 - Tokens are stored in `expo-secure-store` on iOS/Android. On Expo web (a dev preview only) there is no secure store, so
   `localStorage` is used instead.
-- The in-app "Contact seller" is a stub (a toast); there is no chat.

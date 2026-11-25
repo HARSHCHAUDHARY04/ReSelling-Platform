@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+
+import { useConfirm } from "@/components/Confirm";
 
 import { useToast } from "@/components/Toast";
 import { Button, Card, Chip, EmptyState, ErrorState, FairPill, Header, ListingImage, RowSkeleton, Screen } from "@/components/ui";
@@ -21,10 +23,9 @@ export default function MyListings() {
 
   const rows = (q.data ?? []).filter((l) => (tab === "active" ? l.status === "active" : l.status !== "active"));
 
-  function askDelete(l: Listing) {
-    const go = () => del.mutate(l.id);
-    if (Platform.OS === "web") { if (globalThis.confirm?.(`Delete "${l.title}"?`)) go(); return; }
-    Alert.alert("Delete this listing?", l.title, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: go }]);
+  const confirm = useConfirm();
+  async function askDelete(l: Listing) {
+    if (await confirm({ title: "Delete this listing?", message: l.title, yes: "Delete", emoji: "🗑️" })) del.mutate(l.id);
   }
 
   return (
@@ -59,7 +60,7 @@ export default function MyListings() {
                   <View className="mt-3 flex-row gap-2">
                     <View className="flex-1"><Button small title="Edit" icon="create" variant="secondary" onPress={() => router.push(`/edit-listing/${l.id}`)} /></View>
                     <View className="flex-1"><Button small title="Sold" icon="checkmark-done" variant="secondary" loading={sold.isPending && sold.variables === l.id} onPress={() => sold.mutate(l.id)} /></View>
-                    <Button small title="" icon="trash" variant="danger" onPress={() => askDelete(l)} />
+                    <Button small title="" label={`Delete ${l.title}`} icon="trash" variant="danger" loading={del.isPending && del.variables === l.id} onPress={() => askDelete(l)} />
                   </View>
                 )}
               </Card>

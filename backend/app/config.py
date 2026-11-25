@@ -35,6 +35,11 @@ GOOGLE_CLIENT_IDS = [
 ]
 
 
+# Gemini (photo recognition + assistant). Server-side only: the key never goes into the app.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-flash-latest"
+
+
 def _jwt_secret() -> str:
     env = os.getenv("JWT_SECRET", "")
     if env and not env.startswith("change-me"):

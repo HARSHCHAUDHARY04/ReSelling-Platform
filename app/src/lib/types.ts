@@ -39,6 +39,7 @@ export type ListingUpdate = Partial<Omit<ListingInput, "category">>;
 export interface ListingFilters {
   q?: string; category?: string; condition?: Condition[]; min_price?: number; max_price?: number;
   sort?: "newest" | "price_asc" | "price_desc" | "best_deal";
+  exclude_seller_id?: number;
 }
 
 export interface Wanted {

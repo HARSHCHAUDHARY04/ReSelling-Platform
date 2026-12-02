@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/components/Toast";
 import { Button, Card, EmptyState, ErrorState, Header, ListingImage, RowSkeleton, Screen, SectionTitle } from "@/components/ui";
@@ -33,8 +33,9 @@ export default function ProposeSwap() {
   const topup = quote.data?.cash_topup ?? 0;
 
   return (
-    <Screen edges={["top", "bottom"]}>
+    <Screen scroll={false} edges={["top", "bottom"]}>
       <Header title="Propose a swap" subtitle="We price both items so it's fair" onBack />
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 16 }}>
       {target.isLoading || mine.isLoading ? <RowSkeleton /> : target.isError ? <ErrorState message={errorMessage(target.error)} onRetry={() => target.refetch()} /> : t && (
         <>
           <SectionTitle>You want</SectionTitle>
@@ -72,23 +73,33 @@ export default function ProposeSwap() {
             </View>
           )}
 
-          {offeredId !== null && (
-            <View className="mt-5">
-              {quote.isLoading ? <RowSkeleton count={1} /> : quote.isError ? <ErrorState message={errorMessage(quote.error)} onRetry={() => quote.refetch()} /> : quote.data && (
-                <Card className="border-brand-300 bg-brand-50 dark:border-brand-700 dark:bg-brand-900/30">
-                  <Text className="text-[12px] font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">Fair swap</Text>
-                  <Text className="mt-1 text-[22px] font-extrabold text-ink dark:text-white">
-                    {topup === 0 ? "Even swap, no cash needed" : topup > 0 ? `Swap + you add ${inr(topup)}` : `Swap + they add ${inr(-topup)}`}
-                  </Text>
-                  <Text className="mt-1 text-[14px] text-ink/70 dark:text-white/70">{quote.data.summary}</Text>
-                </Card>
-              )}
-              <View className="mt-4">
-                <Button title="Send swap offer" icon="swap-horizontal" onPress={() => propose.mutate()} loading={propose.isPending} disabled={!quote.data} />
-              </View>
-            </View>
-          )}
         </>
+      )}
+      </ScrollView>
+
+      {/* Pinned to the bottom so the result of picking an item is always visible */}
+      {active.length > 0 && t && (
+        <View className="-mx-4 border-t border-ink/10 bg-cream px-4 pb-2 pt-3 dark:border-white/10 dark:bg-night">
+          {offeredId === null ? (
+            <Text className="mb-2 text-center text-[13px] text-ink/60 dark:text-white/60">Pick one of your items above to see the fair swap</Text>
+          ) : quote.isLoading ? (
+            <View className="mb-2 flex-row items-center justify-center gap-2">
+              <ActivityIndicator color="#22a355" /><Text className="text-[13px] text-ink/60 dark:text-white/60">Working out a fair swap…</Text>
+            </View>
+          ) : quote.isError ? (
+            <Text onPress={() => quote.refetch()} className="mb-2 text-center text-[13px] font-semibold text-red-600">{errorMessage(quote.error)} · Tap to retry</Text>
+          ) : quote.data ? (
+            <View className="mb-2 rounded-2xl bg-brand-50 p-3 dark:bg-brand-900/30">
+              <Text className="text-[11px] font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">Fair swap</Text>
+              <Text className="text-[18px] font-extrabold text-ink dark:text-white">
+                {topup === 0 ? "Even swap, no cash needed" : topup > 0 ? `Swap + you add ${inr(topup)}` : `Swap + they add ${inr(-topup)}`}
+              </Text>
+              <Text className="text-[12px] text-ink/70 dark:text-white/70" numberOfLines={2}>{quote.data.summary}</Text>
+            </View>
+          ) : null}
+          <Button title={offeredId === null ? "Select an item to offer" : "Send swap offer"} icon="swap-horizontal"
+            onPress={() => propose.mutate()} loading={propose.isPending} disabled={offeredId === null || !quote.data} />
+        </View>
       )}
     </Screen>
   );

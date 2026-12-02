@@ -110,3 +110,12 @@ def test_sign_in_and_price_suggestions_keep_the_read_cache(client):
     register(client, email="cache@example.com")
     client.post("/price/suggest", json={k: CALC[k] for k in ("category", "condition", "age_years", "original_price")})
     assert client.get("/insights").headers["x-cache"] == "HIT"
+
+
+def test_browse_can_hide_my_own_items(client):
+    me = register(client, email="me@example.com")
+    other = register(client, email="other@example.com")
+    client.post("/listings", headers=auth_header(me), json=CALC)
+    client.post("/listings", headers=auth_header(other), json={**CALC, "title": "Other calculator"})
+    items = client.get("/listings", params={"exclude_seller_id": me["user"]["id"]}).json()["items"]
+    assert [l["title"] for l in items] == ["Other calculator"]

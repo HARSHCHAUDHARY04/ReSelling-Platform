@@ -34,7 +34,8 @@ export default function Browse() {
   const filters: ListingFilters = useMemo(() => ({
     q: q || undefined, category, condition, sort,
     min_price: parseNumber(minPrice) ?? undefined, max_price: parseNumber(maxPrice) ?? undefined,
-  }), [q, category, condition, sort, minPrice, maxPrice]);
+    exclude_seller_id: user?.id, // Browse shows other people's items; yours are under "My listings"
+  }), [q, category, condition, sort, minPrice, maxPrice, user?.id]);
 
   const query = useInfiniteQuery({
     queryKey: ["listings", filters],
@@ -113,6 +114,7 @@ export default function Browse() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3" contentContainerStyle={{ paddingRight: 8 }}>
+        <Chip label="My listings" emoji="📦" onPress={() => router.push("/my-listings")} />
         <Chip label="All" selected={!category} onPress={() => setCategory(undefined)} />
         {meta.data?.categories.map((c) => (
           <Chip key={c.id} label={c.label} emoji={emojiFor(c.id)} selected={category === c.id}

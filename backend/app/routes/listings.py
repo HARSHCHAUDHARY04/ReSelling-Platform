@@ -27,6 +27,7 @@ def search_listings(
     max_price: Optional[int] = Query(None, ge=0),
     status: Literal["active", "sold", "swapped", "any"] = "active",
     seller_id: Optional[int] = None,
+    exclude_seller_id: Optional[int] = Query(None, description="hide this seller's items, e.g. your own"),
     sort: Literal["newest", "price_asc", "price_desc", "best_deal"] = "newest",
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
@@ -49,6 +50,8 @@ def search_listings(
         conds.append(Listing.price <= max_price)
     if seller_id is not None:
         conds.append(Listing.seller_id == seller_id)
+    if exclude_seller_id is not None:
+        conds.append(Listing.seller_id != exclude_seller_id)
 
     total = session.exec(select(func.count()).select_from(Listing).where(*conds)).one()
     order = {
